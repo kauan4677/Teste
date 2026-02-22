@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Militar de Gastos</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#2f4f2f;
+    color:white;
+    padding:20px;
+}
+
+.container{
+    max-width:600px;
+    margin:auto;
+    background:rgba(0,0,0,0.85);
+    padding:20px;
+    border-radius:10px;
+}
+
+input, select{
+    width:100%;
+    padding:8px;
+    margin:5px 0;
+    border-radius:5px;
+    border:none;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    background:#556b2f;
+    color:white;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#6b8e23;
+}
+
+#segundaTela{
+    display:none;
+}
+
+.item{
+    background:rgba(255,255,255,0.1);
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+}
+
+.barraContainer{
+    width:100%;
+    background:#444;
+    border-radius:10px;
+    margin-top:15px;
+}
+
+.barra{
+    height:20px;
+    width:0%;
+    background:limegreen;
+    border-radius:10px;
+    text-align:center;
+    font-size:12px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- TELA 1 -->
+<div id="primeiraTela">
+    <h2>🪖 Definir Limite</h2>
+    <label>Digite seu limite mensal (R$):</label>
+    <input type="number" id="limiteInput">
+    <button onclick="avancar()">Avançar</button>
+</div>
+
+<!-- TELA 2 -->
+<div id="segundaTela">
+
+    <h2>Controle de Gastos</h2>
+
+    <p><strong>Limite:</strong> R$ <span id="limiteMostrado"></span></p>
+
+    <label>Nome do Produto:</label>
+    <input type="text" id="nome">
+
+    <label>Preço unitário:</label>
+    <input type="number" id="preco" step="0.01">
+
+    <label>Quantidade:</label>
+    <input type="number" id="quantidade" value="1">
+
+    <label>Forma de pagamento:</label>
+    <select id="forma" onchange="verificarForma()">
+        <option value="cartao">Cartão</option>
+        <option value="pix">Pix</option>
+        <option value="dinheiro">Dinheiro</option>
+    </select>
+
+    <div id="parcelasDiv">
+        <label>Parcelas (somente cartão):</label>
+        <input type="number" id="parcelas" value="1">
+    </div>
+
+    <button onclick="adicionar()">Adicionar Produto</button>
+
+    <div id="lista"></div>
+
+    <h3>Progresso do Limite</h3>
+    <p>Gasto no mês: R$ <span id="gastoMes">0</span></p>
+
+    <div class="barraContainer">
+        <div class="barra" id="barraProgresso">0%</div>
+    </div>
+
+</div>
+
+</div>
+
+<script>
+
+let limite = 0;
+let gastoMes = 0;
+
+function avancar(){
+    limite = parseFloat(document.getElementById("limiteInput").value);
+
+    if(!limite || limite <= 0){
+        alert("Digite um limite válido.");
+        return;
+    }
+
+    document.getElementById("primeiraTela").style.display = "none";
+    document.getElementById("segundaTela").style.display = "block";
+    document.getElementById("limiteMostrado").innerText = limite.toFixed(2);
+}
+
+function verificarForma(){
+    let forma = document.getElementById("forma").value;
+
+    if(forma === "cartao"){
+        document.getElementById("parcelasDiv").style.display = "block";
+    }else{
+        document.getElementById("parcelasDiv").style.display = "none";
+        document.getElementById("parcelas").value = 1;
+    }
+}
+
+function adicionar(){
+
+    let nome = document.getElementById("nome").value;
+    let preco = parseFloat(document.getElementById("preco").value) || 0;
+    let quantidade = parseInt(document.getElementById("quantidade").value) || 0;
+    let forma = document.getElementById("forma").value;
+    let parcelas = parseInt(document.getElementById("parcelas").value) || 1;
+
+    if(nome === "" || preco <= 0 || quantidade <= 0){
+        alert("Preencha corretamente.");
+        return;
+    }
+
+    let total = preco * quantidade;
+    let valorMes = total;
+
+    // Parcelado só no cartão
+    if(forma === "cartao" && parcelas > 1){
+        valorMes = total / parcelas;
+    }
+
+    gastoMes += valorMes;
+
+    let div = document.createElement("div");
+    div.className = "item";
+
+    if(forma === "cartao" && parcelas > 1){
+        div.innerHTML = `
+            <strong>${nome} — R$ ${total.toFixed(2)}</strong><br>
+            Parcela do mês: R$ ${valorMes.toFixed(2)} (${parcelas}x)
+        `;
+    } else {
+        div.innerHTML = `
+            <strong>${nome}</strong><br>
+            Pagamento no mês: R$ ${valorMes.toFixed(2)}
+        `;
+    }
+
+    document.getElementById("lista").appendChild(div);
+
+    atualizarBarra();
+
+    // limpar campos
+    document.getElementById("nome").value = "";
+    document.getElementById("preco").value = "";
+    document.getElementById("quantidade").value = 1;
+    document.getElementById("parcelas").value = 1;
+}
+
+function atualizarBarra(){
+
+    let porcentagem = (gastoMes / limite) * 100;
+
+    if(porcentagem > 100) porcentagem = 100;
+
+    let barra = document.getElementById("barraProgresso");
+
+    barra.style.width = porcentagem + "%";
+    barra.innerText = porcentagem.toFixed(0) + "%";
+
+    if(gastoMes > limite){
+        barra.style.background = "red";
+    }else if(porcentagem > 70){
+        barra.style.background = "orange";
+    }else{
+        barra.style.background = "limegreen";
+    }
+
+    document.getElementById("gastoMes").innerText = gastoMes.toFixed(2);
+}
+
+verificarForma();
+
+</script>
+
+</body>
+</html>
